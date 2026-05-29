@@ -85,7 +85,9 @@ async def search_advertisements(
         description: Optional[str] = None,
         author: Optional[str] = None,
         price_min: Optional[float] = None,
-        price_max: Optional[float] = None
+        price_max: Optional[float] = None,
+        created_at_from: Optional[datetime] = None,
+        created_at_to: Optional[datetime] = None
 ) -> List[models.Advertisement]:
     """
     Поиск объявлений по различным критериям.
@@ -107,6 +109,12 @@ async def search_advertisements(
 
     if price_max is not None:
         stmt = stmt.where(orm_model.price <= price_max)
+
+    if created_at_from is not None:
+        stmt = stmt.where(orm_model.created_at >= created_at_from)
+
+    if created_at_to is not None:
+        stmt = stmt.where(orm_model.created_at <= created_at_to)
 
     # Сортируем по дате создания (новые сначала)
     stmt = stmt.order_by(orm_model.created_at.desc())

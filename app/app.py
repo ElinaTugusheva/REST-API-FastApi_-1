@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends, Query, HTTPException, status
 from typing import Annotated, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import datetime
 
 from lifespan import lifespan
 from database import AsyncSessionLocal
@@ -139,7 +140,9 @@ async def search_advertisements_endpoint(
         description: Optional[str] = Query(None, description="Поиск по описанию", min_length=1),
         author: Optional[str] = Query(None, description="Поиск по автору", min_length=1),
         price_min: Optional[float] = Query(None, description="Минимальная цена", ge=0),
-        price_max: Optional[float] = Query(None, description="Максимальная цена", ge=0)
+        price_max: Optional[float] = Query(None, description="Максимальная цена", ge=0),
+        created_at_from: Optional[datetime] = Query(None, description="Начальная дата создания (ISO формат)"),
+        created_at_to: Optional[datetime] = Query(None, description="Конечная дата создания (ISO формат)")
 ):
 
     # Проверяем корректность диапазона цен
@@ -149,6 +152,12 @@ async def search_advertisements_endpoint(
             detail="price_min cannot be greater than price_max"
         )
 
+    if created_at_from is not None and created_at_to is not None and created_at_from > created_at_to:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="created_at_from cannot be greater than created_at_to"
+        )
+
     results = await search_advertisements(
         session=session,
         orm_model=models.Advertisement,
@@ -156,7 +165,9 @@ async def search_advertisements_endpoint(
         description=description,
         author=author,
         price_min=price_min,
-        price_max=price_max
+        price_max=price_max,
+        created_at_from=created_at_from,
+        created_at_to=created_at_to
     )
 
     # Преобразуем каждый результат в словарь и затем в Pydantic модель
